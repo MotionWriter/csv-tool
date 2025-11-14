@@ -110,15 +110,76 @@ struct CSVCellView: View {
 
     private var backgroundColor: Color {
         if isHeader {
-            return Color(.sRGB, red: 0.10, green: 0.10, blue: 0.10, opacity: 1.0)
-        } else if rowIndex.isMultiple(of: 2) {
-            return Color(.sRGB, red: 0.05, green: 0.05, blue: 0.05, opacity: 1.0)
+            // Dark backgrounds for header
+            let colors = [
+                Color(hex: "AB4642"), // Red
+                Color(hex: "A1B56C"), // Green
+                Color(hex: "F7CABB"), // Yellow
+                Color(hex: "7CAFC2"), // Blue
+                Color(hex: "BA8BAF"), // Magenta
+                Color(hex: "86C1B9"), // Cyan
+            ]
+            return colors[columnIndex % colors.count].opacity(0.2)
         } else {
-            return Color(.sRGB, red: 0.03, green: 0.03, blue: 0.03, opacity: 1.0)
+            // Darker backgrounds for rows
+            let colors = [
+                Color(hex: "AB4642"), // Red
+                Color(hex: "A1B56C"), // Green
+                Color(hex: "F7CABB"), // Yellow
+                Color(hex: "7CAFC2"), // Blue
+                Color(hex: "BA8BAF"), // Magenta
+                Color(hex: "86C1B9"), // Cyan
+            ]
+            return colors[rowIndex % colors.count].opacity(0.1)
         }
     }
 
     private var foregroundColor: Color {
-        isHeader ? Color.green : Color(.sRGB, red: 0.8, green: 0.9, blue: 0.8, opacity: 1.0)
+        if isHeader {
+            // Bright colors for header text
+            let colors = [
+                Color(hex: "AB4642"), // Bright Red
+                Color(hex: "A1B56C"), // Bright Green
+                Color(hex: "F7CABB"), // Bright Yellow
+                Color(hex: "7CAFC2"), // Bright Blue
+                Color(hex: "BA8BAF"), // Bright Magenta
+                Color(hex: "86C1B9"), // Bright Cyan
+            ]
+            return colors[columnIndex % colors.count]
+        } else {
+            // Bright colors for row text
+            let colors = [
+                Color(hex: "AB4642"), // Bright Red
+                Color(hex: "A1B56C"), // Bright Green
+                Color(hex: "F7CABB"), // Bright Yellow
+                Color(hex: "7CAFC2"), // Bright Blue
+                Color(hex: "BA8BAF"), // Bright Magenta
+                Color(hex: "86C1B9"), // Bright Cyan
+            ]
+            return colors[rowIndex % colors.count]
+        }
+    }
+}
+
+// Helper extension to create Color from hex
+extension Color {
+    init(hex: String) {
+        let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var int: UInt64 = 0
+        Scanner(string: hex).scanHexInt64(&int)
+        let r, g, b: UInt64
+        switch hex.count {
+        case 6: // RGB
+            (r, g, b) = ((int >> 16) & 0xFF, (int >> 8) & 0xFF, int & 0xFF)
+        default:
+            (r, g, b) = (0, 0, 0)
+        }
+        self.init(
+            .sRGB,
+            red: Double(r) / 255,
+            green: Double(g) / 255,
+            blue: Double(b) / 255,
+            opacity: 1
+        )
     }
 }

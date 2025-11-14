@@ -1,18 +1,43 @@
 import SwiftUI
+import AppKit
+
+// Cursor modifier for resize handles
+extension View {
+    func cursor(_ cursor: NSCursor) -> some View {
+        self.onContinuousHover { phase in
+            switch phase {
+            case .active:
+                cursor.push()
+            case .ended:
+                NSCursor.pop()
+            }
+        }
+    }
+}
 
 struct CSVGridView: View {
     @Binding var model: CSVDocumentModel
+    @State private var columnWidths: [Int: CGFloat] = [:]
+    
+    private func columnWidth(for colIndex: Int) -> CGFloat {
+        columnWidths[colIndex] ?? 260
+    }
 
     var body: some View {
         ScrollView([.vertical, .horizontal]) {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(0..<model.rowCount, id: \.self) { rowIndex in
-                    HStack(spacing: 0) {
+                    HStack(alignment: .top, spacing: 0) {
                         ForEach(0..<model.columnCount, id: \.self) { colIndex in
                             CSVCellView(
                                 text: bindingForCell(row: rowIndex, col: colIndex),
                                 isHeader: rowIndex == 0,
-                                rowIndex: rowIndex
+                                rowIndex: rowIndex,
+                                columnIndex: colIndex,
+                                width: columnWidth(for: colIndex),
+                                onWidthChange: { newWidth in
+                                    columnWidths[colIndex] = newWidth
+                                }
                             )
                         }
                     }
@@ -35,22 +60,52 @@ struct CSVCellView: View {
     @Binding var text: String
     let isHeader: Bool
     let rowIndex: Int
-
-    private let cellWidth: CGFloat = 260
+    let columnIndex: Int
+    let width: CGFloat
+    let onWidthChange: (CGFloat) -> Void
+    
+    @State private var isResizing = false
 
     var body: some View {
-        TextField("", text: $text)
-            .font(.system(.body, design: .monospaced))
-            .textFieldStyle(.plain)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4)
-            .frame(width: cellWidth, alignment: .leading)
+        ZStack(alignment: .trailing) {
+            VStack(spacing: 0) {
+                TextEditor(text: $text)
+                    .font(.system(.body, design: .monospaced))
+                    .scrollContentBackground(.hidden)
+                    .scrollDisabled(true)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
+                    .frame(width: width, alignment: .topLeading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundColor(foregroundColor)
+                Spacer(minLength: 0)
+            }
+            .frame(width: width)
+            .frame(minHeight: 30)
             .background(backgroundColor)
-            .foregroundColor(foregroundColor)
             .overlay(
                 Rectangle()
                     .stroke(Color(.sRGBLinear, white: 0.2, opacity: 1.0), lineWidth: 0.5)
             )
+            
+            // Resize handle
+            Rectangle()
+                .fill(isResizing ? Color.green.opacity(0.3) : Color.clear)
+                .frame(width: 8)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture()
+                        .onChanged { value in
+                            isResizing = true
+                            let newWidth = max(100, width + value.translation.width)
+                            onWidthChange(newWidth)
+                        }
+                        .onEnded { _ in
+                            isResizing = false
+                        }
+                )
+                .cursor(.resizeLeftRight)
+        }
     }
 
     private var backgroundColor: Color {

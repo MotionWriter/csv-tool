@@ -1,0 +1,17 @@
+# Swift build artifacts
+.build/
+*.swiftmodule
+*.swiftdoc
+
+# Xcode
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+
+# macOS
+.DS_Store
+*.app
+
+# Build output
+CSVTool
